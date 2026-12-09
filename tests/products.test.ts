@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { productPermissions } from "../lib/auth/permissions.ts";
 import { productCreateSchema, productEditSchema, productPayload, productError } from "../lib/products/schema.ts";
 import { executeProductCommand, type ProductRepository } from "../lib/products/service.ts";
-import { IMAGE_MAX_SIZE, imageMetadataError, imageContentError, detectImageType } from "../lib/products/image-validation.ts";
+import { IMAGE_MAX_SIZE, imageMetadataError, imageContentError, detectImageType, signableProductImagePath } from "../lib/products/image-validation.ts";
 import { parseProductQuery, productListUrl, pageRange, escapeLike } from "../lib/products/pagination.ts";
 
 const id = "40000000-0000-4000-8000-000000000001";
@@ -130,4 +131,18 @@ test("produtos: paginação preserva filtros e busca literal", () => {
   const url = new URL(productListUrl(3, "cabo & adaptador", id, id), "http://localhost");
   assert.equal(url.searchParams.get("q"), "cabo & adaptador"); assert.equal(url.searchParams.get("category"), id); assert.equal(url.searchParams.get("sector"), id); assert.equal(url.searchParams.get("page"), "3");
   assert.equal(escapeLike("100%_"), "100\\%\\_");
+});test("produtos: só assina fotos dentro da pasta do próprio produto", () => {
+  assert.equal(signableProductImagePath(id, `${id}/foto.webp`), `${id}/foto.webp`);
+  assert.equal(signableProductImagePath(id, null), null);
+  assert.equal(signableProductImagePath(id, ""), null);
+  assert.equal(signableProductImagePath(id, "40000000-0000-4000-8000-000000000002/foto.webp"), null);
+  assert.equal(signableProductImagePath(id, `../${id}/foto.webp`), null);
+  assert.equal(signableProductImagePath("nao-e-uuid", "nao-e-uuid/foto.webp"), null);
+});
+test("listagem de produtos assina fotos em lote, sem uma chamada por item", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const page = read("components/products/product-pages.tsx");
+  assert.ok(page.includes("await signedProductImages(records)"));
+  assert.doesNotMatch(page, /\.map\(async \(product\)/);
+  assert.match(read("lib/products/images.ts"), /createSignedUrls\(\[\.\.\.owners\.keys\(\)\], 300\)/);
 });

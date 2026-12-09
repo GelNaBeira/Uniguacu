@@ -1,3 +1,5 @@
+import { productIdSchema } from "./schema.ts";
+
 export const IMAGE_MAX_SIZE = 3 * 1024 * 1024;
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const IMAGE_ACCEPT = IMAGE_TYPES.join(",");
@@ -17,3 +19,7 @@ export function imageContentError(bytes: Uint8Array, type: string) {
   return imageMetadataError(bytes.length, type) ?? (detectImageType(bytes) === type ? null : "O conteúdo do arquivo não corresponde a uma imagem JPEG, PNG ou WebP do tipo informado.");
 }
 export function imageExtension(type: string) { return type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : "webp"; }
+// Só assina caminhos dentro da pasta do próprio produto (UUID válido), nunca caminhos arbitrários vindos do banco.
+export function signableProductImagePath(id: string, path: string | null): string | null {
+  return path && productIdSchema.safeParse(id).success && path.startsWith(`${id}/`) ? path : null;
+}

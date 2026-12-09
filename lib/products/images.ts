@@ -1,8 +1,7 @@
 import "server-only";
 import { v4 as uuidv4 } from "uuid";
 import { createClient } from "@/lib/supabase/server";
-import { imageContentError, imageExtension, imageMetadataError } from "./image-validation";
-import { productIdSchema } from "./schema";
+import { imageContentError, imageExtension, imageMetadataError, signableProductImagePath } from "./image-validation";
 
 export async function validateProductPhoto(form: FormData) {
   const file = form.get("photo");
@@ -39,10 +38,33 @@ export async function attachProductPhoto(id: string, photo: { bytes: Uint8Array;
 }
 
 export async function signedProductImage(id: string, path: string | null): Promise<string | null> {
-  if (!path || !productIdSchema.safeParse(id).success || !path.startsWith(`${id}/`)) return null;
+  const safePath = signableProductImagePath(id, path);
+  if (!safePath) return null;
   const client = await createClient();
-  const { data, error } = await client.storage.from("product-images").createSignedUrl(path, 300);
+  const { data, error } = await client.storage.from("product-images").createSignedUrl(safePath, 300);
   return error ? null : data.signedUrl;
+}
+
+// Uma única requisição ao Storage para a página inteira, em vez de uma por produto.
+// Falha do lote ou de um item resulta em ausência no mapa ("Foto indisponível" na UI).
+export async function signedProductImages(products: { id: string; image_path: string | null }[]): Promise<Map<string, string>> {
+  const owners = new Map<string, string>();
+  for (const product of products) {
+    const path = signableProductImagePath(product.id, product.image_path);
+    if (path) owners.set(path, product.id);
+  }
+  const urls = new Map<string, string>();
+  if (!owners.size) return urls;
+  try {
+    const client = await createClient();
+    const { data, error } = await client.storage.from("product-images").createSignedUrls([...owners.keys()], 300);
+    if (error || !data) return urls;
+    for (const item of data) {
+      const owner = item.path ? owners.get(item.path) : undefined;
+      if (owner && !item.error && item.signedUrl) urls.set(owner, item.signedUrl);
+    }
+  } catch { /* Fotos são opcionais na listagem: falha não derruba a página. */ }
+  return urls;
 }
 
 export async function cleanupProductPhotos(id: string): Promise<string | undefined> {
