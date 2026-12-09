@@ -79,6 +79,20 @@ test("empréstimos: permissão revogada e input inválido nunca chamam RPC", asy
   assert.equal((await executeLendingCommand("lend", admin, f.repository, { ...product, kind: "usuarios" })).success, false);
   assert.equal(f.calls.length, 0);
 });
+test("empréstimos: permissões cruzadas negam operação sem chamar RPC", async () => {
+  const returnOnly: PermissionProfile = { ...user, limited_access: { version: 1, can_read_inventory: true, can_return: true } };
+  const lendOnly: PermissionProfile = { ...user, limited_access: { version: 1, can_read_inventory: true, can_lend: true } };
+  assert.equal(lendingPermissions(returnOnly).canReturn, true);
+  assert.equal(lendingPermissions(returnOnly).canLend, false);
+  assert.equal(lendingPermissions(lendOnly).canLend, true);
+  assert.equal(lendingPermissions(lendOnly).canReturn, false);
+  const f = fixture();
+  const denied = { success: false, ...lendingError("42501") };
+  assert.deepEqual(await executeLendingCommand("lend", returnOnly, f.repository, product), denied);
+  assert.deepEqual(await executeLendingCommand("return", lendOnly, f.repository, { kind: "product", loanId: id }), denied);
+  assert.equal(denied.uncertain, false);
+  assert.equal(f.calls.length, 0);
+});
 test("empréstimos: UUID idempotente é encaminhado sem regenerar no servidor", async () => {
   const f = fixture();
   await executeLendingCommand("lend", user, f.repository, product);
