@@ -85,7 +85,7 @@ test("PDF: binário válido, múltiplas páginas e tabelas vazias", async () => 
 test("integração estrutural: sessão/RLS, paginação e UI usam filtros comuns", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
   const action = read("../app/(app)/reports/actions.ts");
-  assert.ok(action.includes("await requireProfile()"));
+  assert.ok(action.includes("export const generateReport = authedAction(async (profile, input: unknown)"));
   assert.ok(action.includes("executeReport(profile, input"));
   const queries = read("../lib/reports/queries.ts");
   assert.ok(!queries.includes("supabase/admin"));

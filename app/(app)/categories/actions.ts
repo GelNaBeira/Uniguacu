@@ -1,16 +1,16 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { v4 as uuidv4 } from "uuid";
-import { requireProfile } from "@/lib/auth/session";
+import type { SessionProfile } from "@/lib/auth/session";
+import { authedAction } from "@/lib/auth/action";
 import { categoryRepository } from "@/lib/categories/repository";
 import { executeCategoryCommand } from "@/lib/categories/service";
 import type { CategoryResult } from "@/lib/categories/schema";
 import { catalogPermissions } from "@/lib/auth/permissions";
 import { authDiagnostic } from "@/lib/auth/diagnostics";
 
-async function categoryContext(operation: "create" | "update" | "delete") {
+async function categoryContext(profile: SessionProfile, operation: "create" | "update" | "delete") {
   const requestId = uuidv4();
-  const profile = await requireProfile(requestId);
   const permissions = catalogPermissions(profile);
   authDiagnostic("categories.authorization", {
     requestId, operation, userId: profile.id, role: profile.role, isActive: profile.is_active,
@@ -20,24 +20,24 @@ async function categoryContext(operation: "create" | "update" | "delete") {
   const repository = await categoryRepository((event) => {
     authDiagnostic("categories.database", { requestId, userId: profile.id, ...event });
   }, requestId);
-  return { profile, repository };
+  return repository;
 }
 
-export async function createCategory(values: unknown): Promise<CategoryResult> {
-  const { profile, repository } = await categoryContext("create");
+export const createCategory = authedAction(async (profile, values: unknown): Promise<CategoryResult> => {
+  const repository = await categoryContext(profile, "create");
   const result = await executeCategoryCommand(profile, repository, { type: "create", values });
   if (result.success) revalidatePath("/categories");
   return result;
-}
-export async function updateCategory(id: unknown, values: unknown): Promise<CategoryResult> {
-  const { profile, repository } = await categoryContext("update");
+});
+export const updateCategory = authedAction(async (profile, id: unknown, values: unknown): Promise<CategoryResult> => {
+  const repository = await categoryContext(profile, "update");
   const result = await executeCategoryCommand(profile, repository, { type: "update", id, values });
   if (result.success) { revalidatePath("/categories"); revalidatePath(`/categories/${id}/edit`); }
   return result;
-}
-export async function deleteCategory(id: unknown): Promise<CategoryResult> {
-  const { profile, repository } = await categoryContext("delete");
+});
+export const deleteCategory = authedAction(async (profile, id: unknown): Promise<CategoryResult> => {
+  const repository = await categoryContext(profile, "delete");
   const result = await executeCategoryCommand(profile, repository, { type: "delete", id });
   if (result.success) revalidatePath("/categories");
   return result;
-}
+});

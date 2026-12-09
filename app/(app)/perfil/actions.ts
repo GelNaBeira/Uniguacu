@@ -1,13 +1,12 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { v4 as uuidv4 } from "uuid";
-import { requireProfile } from "@/lib/auth/session";
+import { authedAction } from "@/lib/auth/action";
 import { createClient } from "@/lib/supabase/server";
 import { imageContentError, imageExtension, imageMetadataError } from "@/lib/products/image-validation";
 import { accountError, profileSchema, type UserResult } from "@/lib/users/schema";
 
-export async function saveProfile(_previous: UserResult, form: FormData): Promise<UserResult> {
-  const profile = await requireProfile();
+export const saveProfile = authedAction(async (profile, _previous: UserResult, form: FormData): Promise<UserResult> => {
   const parsed = profileSchema.safeParse({ name: form.get("name") });
   if (!parsed.success) return { success: false, message: parsed.error.issues[0]?.message ?? "Confira o nome." };
   const client = await createClient();
@@ -31,4 +30,4 @@ export async function saveProfile(_previous: UserResult, form: FormData): Promis
   // Fotos anteriores não são removidas aqui: outra sessão pode estar salvando uma substituição.
   revalidatePath("/", "layout");
   return { success: true, message: "Perfil atualizado." };
-}
+});

@@ -3,7 +3,7 @@
 ## Reset de products — execução exclusivamente manual
 
 1. Confirmar projeto Supabase de **desenvolvimento**, sem produtos a preservar. Revisar dependências customizadas: DROP CASCADE pode remover views/policies externas que não constam no projeto.
-2. Executar inteiro `C:\Projetos\Uniguacu\supabase\migrations\0006a_reset_products.sql` como postgres.
+2. Executar inteiro `C:\Projetos\Uniguacu\supabase\scripts\0006a_reset_products.sql` como postgres (fica fora de `migrations/` para não ser aplicado por engano).
 3. Depois executar inteiro `C:\Projetos\Uniguacu\supabase\migrations\0006_products_crud.sql` **atualizado**.
 4. Não reaplicar baseline. Não incluir o reset em execução automática de migrations, deploy ou produção. A ordem acima é manual, não a ordem alfabética dos arquivos.
 
@@ -34,7 +34,7 @@ Reiniciar `npm run dev` após atualizar next.config e recarregar o navegador sem
 
 ## Arquivos
 
-- `C:\Projetos\Uniguacu\supabase\migrations\0006a_reset_products.sql` (novo, destrutivo/manual)
+- `C:\Projetos\Uniguacu\supabase\scripts\0006a_reset_products.sql` (novo, destrutivo/manual)
 - `C:\Projetos\Uniguacu\supabase\migrations\0006_products_crud.sql`
 - `C:\Projetos\Uniguacu\components\categories\category-form.tsx`
 - `C:\Projetos\Uniguacu\components\catalogs\catalog-form.tsx`

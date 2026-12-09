@@ -1,15 +1,15 @@
 "use server";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { requireProfile } from "@/lib/auth/session";
+import type { SessionProfile } from "@/lib/auth/session";
+import { authedAction } from "@/lib/auth/action";
 import { lendingPermissions } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { executeLendingCommand } from "@/lib/lending/service";
 import type { LendingResult, LookupResult, LendingOption } from "@/lib/lending/schema";
 import { enforceRateLimit } from "@/lib/security/server-rate-limit";
 
-async function mutate(action: "lend" | "return", input: unknown): Promise<LendingResult> {
-  const profile = await requireProfile();
+async function mutate(profile: SessionProfile, action: "lend" | "return", input: unknown): Promise<LendingResult> {
   const limit = await enforceRateLimit("lending");
   if (!limit.allowed) return { success: false, uncertain: false, message: limit.message };
   const client = await createClient();
@@ -23,12 +23,11 @@ async function mutate(action: "lend" | "return", input: unknown): Promise<Lendin
   }
   return result;
 }
-export async function lendItem(input: unknown) { return mutate("lend", input); }
-export async function returnItem(input: unknown) { return mutate("return", input); }
+export const lendItem = authedAction(async (profile, input: unknown) => mutate(profile, "lend", input));
+export const returnItem = authedAction(async (profile, input: unknown) => mutate(profile, "return", input));
 
 const lookupSchema = z.object({ kind: z.enum(["product", "key", "car", "collaborator", "academic"]), query: z.string().trim().max(100), page: z.number().int().min(1).max(1000000) }).strict();
-export async function lookupLendingOptions(input: unknown): Promise<LookupResult> {
-  const profile = await requireProfile();
+export const lookupLendingOptions = authedAction(async (profile, input: unknown): Promise<LookupResult> => {
   if (!lendingPermissions(profile).canLend) return { success: false, message: "Você não tem permissão para registrar empréstimos." };
   const parsed = lookupSchema.safeParse(input);
   if (!parsed.success) return { success: false, message: "Consulta inválida." };
@@ -48,4 +47,4 @@ export async function lookupLendingOptions(input: unknown): Promise<LookupResult
     if (error || !data || count === null) return { success: false, message: "Não foi possível carregar as opções. Tente novamente." };
     return { success: true, rows: data as unknown as LendingOption[], count, page, pages: Math.max(1, Math.ceil(count / 10)) };
   } catch { return { success: false, message: "Não foi possível carregar as opções. Verifique sua conexão e sessão." }; }
-}
+});

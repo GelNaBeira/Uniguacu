@@ -1,5 +1,6 @@
 "use server";
+import { authedAction } from "@/lib/auth/action";
 import { mutateCatalog } from "@/lib/catalogs/mutations";
-export async function createSupplier(values: unknown) { return mutateCatalog("suppliers", { type: "create", values }); }
-export async function updateSupplier(id: unknown, values: unknown) { return mutateCatalog("suppliers", { type: "update", id, values }); }
-export async function deleteSupplier(id: unknown) { return mutateCatalog("suppliers", { type: "delete", id }); }
+export const createSupplier = authedAction(async (profile, values: unknown) => mutateCatalog(profile, "suppliers", { type: "create", values }));
+export const updateSupplier = authedAction(async (profile, id: unknown, values: unknown) => mutateCatalog(profile, "suppliers", { type: "update", id, values }));
+export const deleteSupplier = authedAction(async (profile, id: unknown) => mutateCatalog(profile, "suppliers", { type: "delete", id }));

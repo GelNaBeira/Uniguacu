@@ -1,10 +1,11 @@
 "use server";
 import { redirect } from "next/navigation";
+import { publicAction } from "@/lib/auth/action";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicEnv } from "@/lib/supabase/env";
 import { emailSchema, loginSchema, resetSchema } from "@/lib/auth/validation";
 
-export async function login(form: FormData) {
+export const login = publicAction(async (form: FormData) => {
   if (!getPublicEnv()) redirect("/login?status=configuration");
   const values = loginSchema.safeParse(Object.fromEntries(form));
   if (!values.success) redirect("/login?status=invalid");
@@ -15,9 +16,9 @@ export async function login(form: FormData) {
   const { data: profile } = await client.from("usuarios").select("id").eq("id", user?.id ?? "").eq("is_active", true).maybeSingle();
   if (!profile) { await client.auth.signOut(); redirect("/login?status=access"); }
   redirect("/home");
-}
+});
 
-export async function forgotPassword(form: FormData) {
+export const forgotPassword = publicAction(async (form: FormData) => {
   if (!getPublicEnv()) redirect("/forgot-password?status=configuration");
   const email = emailSchema.safeParse(form.get("email"));
   if (!email.success) redirect("/forgot-password?status=invalid");
@@ -26,9 +27,9 @@ export async function forgotPassword(form: FormData) {
   const client = await createClient();
   await client.auth.resetPasswordForEmail(email.data, { redirectTo: new URL("/auth/callback", origin).toString() });
   redirect("/forgot-password?status=sent");
-}
+});
 
-export async function resetPassword(form: FormData) {
+export const resetPassword = publicAction(async (form: FormData) => {
   if (!getPublicEnv()) redirect("/reset-password?status=configuration");
   const values = resetSchema.safeParse(Object.fromEntries(form));
   if (!values.success) redirect("/reset-password?status=invalid");
@@ -39,9 +40,9 @@ export async function resetPassword(form: FormData) {
   if (error) redirect("/reset-password?status=invalid");
   await client.auth.signOut({ scope: "global" });
   redirect("/login?status=reset");
-}
+});
 
-export async function logout() {
+export const logout = publicAction(async () => {
   if (getPublicEnv()) { const client = await createClient(); await client.auth.signOut(); }
   redirect("/login");
-}
+});

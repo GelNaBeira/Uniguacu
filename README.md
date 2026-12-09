@@ -1,6 +1,6 @@
 # Almoxarifado Uniguaçu
 
-Next.js 16/App Router, React 19, TypeScript, Tailwind 4 e Supabase Auth/Postgres/Storage. Raiz: `C:\Projetos\Uniguacu`. Captura Angular legada preservada; não é servida pelo App Router.
+Next.js 16/App Router, React 19, TypeScript, Tailwind 4 e Supabase Auth/Postgres/Storage. Raiz: `C:\Projetos\Uniguacu`. A captura Angular legada (bundle compilado e assets) foi removida da árvore; continua recuperável pelo histórico do git.
 
 ## Instalação
 
@@ -19,7 +19,7 @@ Primeiro ADMIN: provisionamento por TI via Auth Admin/painel e promoção contro
 ## Banco e migrations
 
 1. Fazer backup, ensaiar restauração e confrontar schema, triggers, funções, policies e grants com o destino.
-2. Em projeto **novo e isolado**, revisar/aplicar `C:\Projetos\Uniguacu\supabase\migrations\0001_initial_schema.sql` até `C:\Projetos\Uniguacu\supabase\migrations\0015_security_hardening.sql`, em ordem, **EXCLUINDO `C:\Projetos\Uniguacu\supabase\migrations\0006a_reset_products.sql` (destrutiva, não faz parte da instalação)**. Existem precondições e migrations não reaplicáveis: homologar a sequência antes de produção.
+2. Em projeto **novo e isolado**, revisar/aplicar `C:\Projetos\Uniguacu\supabase\migrations\0001_initial_schema.sql` até `C:\Projetos\Uniguacu\supabase\migrations\0015_security_hardening.sql`, em ordem. O reset destrutivo de produtos fica fora de migrations, em `C:\Projetos\Uniguacu\supabase\scripts\0006a_reset_products.sql`: **não faz parte da instalação** e só pode ser executado manualmente em desenvolvimento. Existem precondições e migrations não reaplicáveis: homologar a sequência antes de produção.
 3. Em projeto existente, aplicar apenas pendentes após confrontar o histórico remoto. A `0014` já está instalada no Uniguacu (`nfpptemkkgjdagcpuhfv`) como `20261114175607`; **não reaplicar**.
 4. A `0015_security_hardening.sql` está **aplicada remotamente** no Uniguacu como `20261114220332`, confirmado via MCP. Não reaplicar. Revoga execução pública do event trigger `rls_auto_enable` e cria quota persistente por usuário. Não apaga dados de negócio ou Storage.
 5. Teste remoto transacional com role `authenticated` e identidade ADMIN simulada aprovado: empréstimos 1–30 permitidos/31 bloqueado e relatórios 1 permitido/2 bloqueado, com rollback dos contadores. Isso não substitui testes HTTP autenticados, isolamento de permissões e concorrência real. Sem a RPC da quota, relatórios e empréstimos falham fechados.

@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requireProfile } from "@/lib/auth/session";
+import type { SessionProfile } from "@/lib/auth/session";
+import { authedAction } from "@/lib/auth/action";
 import { productPermissions } from "@/lib/auth/permissions";
 import { productRepository } from "@/lib/products/repository";
 import { executeProductCommand } from "@/lib/products/service";
@@ -11,8 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { removeProductPhoto } from "@/lib/products/remove-photo";
 import { lendingError, type LendingResult } from "@/lib/lending/schema";
 
-export async function addStock(input: unknown): Promise<LendingResult> {
-  const profile = await requireProfile();
+export const addStock = authedAction(async (profile, input: unknown): Promise<LendingResult> => {
   if (!productPermissions(profile).canManage) return { success: false, message: productError("42501"), uncertain: false };
   const parsed = stockEntrySchema.safeParse(input);
   if (!parsed.success) return { success: false, message: parsed.error.issues[0]?.message ?? "Confira os dados da entrada.", uncertain: false };
@@ -25,10 +25,9 @@ export async function addStock(input: unknown): Promise<LendingResult> {
     revalidatePath("/products"); revalidatePath("/home"); revalidatePath(`/products/${values.productId}/edit`);
     return { success: true, id: data };
   } catch { return { success: false, ...lendingError() }; }
-}
+});
 
-async function saveProduct(values: unknown, photoForm: FormData, id?: unknown): Promise<ProductResult> {
-  const profile = await requireProfile();
+async function saveProduct(profile: SessionProfile, values: unknown, photoForm: FormData, id?: unknown): Promise<ProductResult> {
   const permissions = productPermissions(profile);
   if (!permissions.canManage) return { success: false, message: productError("42501") };
   let photo: Awaited<ReturnType<typeof validateProductPhoto>>;
@@ -53,10 +52,9 @@ async function saveProduct(values: unknown, photoForm: FormData, id?: unknown): 
   revalidatePath("/products"); revalidatePath(`/products/${result.id}/edit`);
   return { ...result, warning };
 }
-export async function createProduct(values: unknown, photo: FormData) { return saveProduct(values, photo); }
-export async function updateProduct(id: unknown, values: unknown, photo: FormData) { return saveProduct(values, photo, id); }
-export async function deleteProduct(id: unknown): Promise<ProductResult> {
-  const profile = await requireProfile();
+export const createProduct = authedAction(async (profile, values: unknown, photo: FormData) => saveProduct(profile, values, photo));
+export const updateProduct = authedAction(async (profile, id: unknown, values: unknown, photo: FormData) => saveProduct(profile, values, photo, id));
+export const deleteProduct = authedAction(async (profile, id: unknown): Promise<ProductResult> => {
   const result = await executeProductCommand(profile, await productRepository(), { type: "delete", id });
   if (result.success) {
     try { result.warning = await cleanupProductPhotos(result.id); }
@@ -64,4 +62,4 @@ export async function deleteProduct(id: unknown): Promise<ProductResult> {
     revalidatePath("/products");
   }
   return result;
-}
+});

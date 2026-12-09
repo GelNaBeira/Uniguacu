@@ -398,6 +398,8 @@ Formulário de empréstimo
 
 [confirmado] O Relatório B recomenda aproveitar seletivamente as duas imagens, manter o HTML renderizado como captura separada e não sobrescrever os arquivos idênticos nem o `index.html` inicial. Bibliotecas locais são opcionais para um trabalho futuro de ajuste das referências. O CSS do Kaspersky não deve ser incorporado como dependência da aplicação.
 
+> **Atualização (dez/2026):** a captura Angular (bundle, `index.html`, `robots.txt`, `favicon.ico` e `assets/images`) foi removida da raiz do repositório. Os arquivos citados acima continuam recuperáveis pelo histórico do git.
+
 ## Anexo B — Referências internas
 
 [confirmado] Os offsets abaixo foram citados no Relatório A e se referem a `main.54299da54589d177.js`, originalmente em uma única linha. São posições de caracteres contadas a partir de zero, não números de linha nem offsets de bytes. Não foram recalculados para este documento.

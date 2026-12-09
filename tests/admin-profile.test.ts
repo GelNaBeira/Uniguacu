@@ -49,7 +49,8 @@ test("rotas e cada ação administrativa verificam ADMIN; chave restrita a serve
   for (const path of ["layout.tsx", "page.tsx", "users/page.tsx"]) assert.match(read(`app/(app)/admin/${path}`), /await requireAdmin\(\)/);
   const actions = read("app/(app)/admin/actions.ts");
   assert.ok(actions.startsWith('"use server"'));
-  assert.equal((actions.match(/await requireAdmin\(\)/g) ?? []).length, 3);
+  assert.equal((actions.match(/= adminAction\(async \(/g) ?? []).length, 3);
+  assert.doesNotMatch(actions, /export async function|authedAction|publicAction/);
   assert.ok(actions.indexOf('rpc("admin_user_gate")') < actions.indexOf("createAdminClient()"));
   assert.match(actions, /app_metadata: \{ provisioning:/);
   assert.doesNotMatch(actions, /deleteUser|\.from\("usuarios"\)\.update/);
@@ -69,8 +70,8 @@ test("inativação valida UUID e confirmação e normaliza UUID antes de compara
   for (const input of [{ id, confirmation: null }, { id, confirmation: "true" }, { id: "inválido", confirmation: "on" }]) {
     assert.equal(deactivateUserSchema.safeParse(input).success, false);
   }
-  const action = read("app/(app)/admin/actions.ts").split("export async function deactivateUser")[1];
-  assert.match(action, /const actor = await requireAdmin\(\)/);
+  const action = read("app/(app)/admin/actions.ts").split("export const deactivateUser")[1];
+  assert.match(action, /^ = adminAction\(async \(actor,/);
   assert.match(action, /parsed.data.id === actor.id.toLowerCase\(\)/);
   assert.ok(action.indexOf("parsed.data.id === actor.id") < action.indexOf('rpc("admin_deactivate_user"'));
   assert.doesNotMatch(action, /createAdminClient|signOut|deleteUser|\.delete\(/);
