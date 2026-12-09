@@ -46,8 +46,26 @@ test("integração: limiter precede trabalho caro e SQL não aceita identidade/q
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   const reports = read("app/(app)/reports/actions.ts");
   const lending = read("app/(app)/home/actions.ts");
-  assert.ok(reports.indexOf('enforceRateLimit("reports")') < reports.indexOf("return executeReport"));
-  assert.ok(lending.indexOf('enforceRateLimit("lending")') < lending.indexOf("await executeLendingCommand"));
+  const reportSteps = ['enforceRateLimit("reports")', "return executeReport"];
+  const lendingSteps = [
+    "const permissions = lendingPermissions(profile);",
+    'if (!(action === "lend" ? permissions.canLend : permissions.canReturn)) return { success: false, ...lendingError("42501") };',
+    'const limit = await enforceRateLimit("lending");',
+    "const client = await createClient();",
+    "await executeLendingCommand",
+  ];
+  assert.ok(lending.includes('export const lendItem = authedAction(async (profile, input: unknown) => mutate(profile, "lend", input));'));
+  assert.ok(lending.includes('export const returnItem = authedAction(async (profile, input: unknown) => mutate(profile, "return", input));'));
+  for (const [source, steps] of [[reports, reportSteps], [lending, lendingSteps]] as const) {
+    const positions = steps.map((step) => {
+      const position = source.indexOf(step);
+      assert.ok(position >= 0, `Etapa obrigatória ausente: ${step}`);
+      return position;
+    });
+    for (let index = 1; index < positions.length; index++) {
+      assert.ok(positions[index - 1] < positions[index], `Etapa fora de ordem: ${steps[index]}`);
+    }
+  }
   const sql = read("supabase/migrations/0015_security_hardening.sql");
   assert.match(sql, /actor uuid := auth.uid\(\)/);
   assert.match(sql, /where id = actor and is_active/);

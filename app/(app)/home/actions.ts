@@ -6,10 +6,12 @@ import { authedAction } from "@/lib/auth/action";
 import { lendingPermissions } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { executeLendingCommand } from "@/lib/lending/service";
-import type { LendingResult, LookupResult, LendingOption } from "@/lib/lending/schema";
+import { lendingError, type LendingResult, type LookupResult, type LendingOption } from "@/lib/lending/schema";
 import { enforceRateLimit } from "@/lib/security/server-rate-limit";
 
 async function mutate(profile: SessionProfile, action: "lend" | "return", input: unknown): Promise<LendingResult> {
+  const permissions = lendingPermissions(profile);
+  if (!(action === "lend" ? permissions.canLend : permissions.canReturn)) return { success: false, ...lendingError("42501") };
   const limit = await enforceRateLimit("lending");
   if (!limit.allowed) return { success: false, uncertain: false, message: limit.message };
   const client = await createClient();
