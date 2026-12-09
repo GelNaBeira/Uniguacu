@@ -1,5 +1,6 @@
 "use server";
+import { authedAction } from "@/lib/auth/action";
 import { mutateResource } from "@/lib/resources/mutations";
-export async function createKey(values: unknown) { return mutateResource("keys", { type: "create", values }); }
-export async function updateKey(id: unknown, values: unknown) { return mutateResource("keys", { type: "update", id, values }); }
-export async function deleteKey(id: unknown) { return mutateResource("keys", { type: "delete", id }); }
+export const createKey = authedAction(async (profile, values: unknown) => mutateResource(profile, "keys", { type: "create", values }));
+export const updateKey = authedAction(async (profile, id: unknown, values: unknown) => mutateResource(profile, "keys", { type: "update", id, values }));
+export const deleteKey = authedAction(async (profile, id: unknown) => mutateResource(profile, "keys", { type: "delete", id }));

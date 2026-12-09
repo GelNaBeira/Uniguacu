@@ -1,5 +1,6 @@
 "use server";
+import { authedAction } from "@/lib/auth/action";
 import { mutateResource } from "@/lib/resources/mutations";
-export async function createCar(values: unknown) { return mutateResource("cars", { type: "create", values }); }
-export async function updateCar(id: unknown, values: unknown) { return mutateResource("cars", { type: "update", id, values }); }
-export async function deleteCar(id: unknown) { return mutateResource("cars", { type: "delete", id }); }
+export const createCar = authedAction(async (profile, values: unknown) => mutateResource(profile, "cars", { type: "create", values }));
+export const updateCar = authedAction(async (profile, id: unknown, values: unknown) => mutateResource(profile, "cars", { type: "update", id, values }));
+export const deleteCar = authedAction(async (profile, id: unknown) => mutateResource(profile, "cars", { type: "delete", id }));

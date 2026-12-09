@@ -1,12 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth/session";
+import { adminAction } from "@/lib/auth/action";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { accessFromForm, accountError, deactivateUserSchema, newUserSchema, userAccessSchema, type UserResult } from "@/lib/users/schema";
 
-export async function createUser(_previous: UserResult, form: FormData): Promise<UserResult> {
-  const actor = await requireAdmin();
+export const createUser = adminAction(async (actor, _previous: UserResult, form: FormData): Promise<UserResult> => {
   const parsed = newUserSchema.safeParse({ name: form.get("name"), email: form.get("email"), password: form.get("password"), role: form.get("role"), limited_access: accessFromForm(form) });
   if (!parsed.success) return { success: false, message: parsed.error.issues[0]?.message ?? "Confira os campos." };
   const client = await createClient();
@@ -25,10 +24,9 @@ export async function createUser(_previous: UserResult, form: FormData): Promise
   revalidatePath("/admin");
   revalidatePath("/admin/users");
   return { success: true, message: "Usuário criado. Entregue a senha inicial por um canal seguro e oriente sua alteração." };
-}
+});
 
-export async function updateUserAccess(_previous: UserResult, form: FormData): Promise<UserResult> {
-  await requireAdmin();
+export const updateUserAccess = adminAction(async (_actor, _previous: UserResult, form: FormData): Promise<UserResult> => {
   const parsed = userAccessSchema.safeParse({ id: form.get("id"), role: form.get("role"), limited_access: accessFromForm(form) });
   if (!parsed.success) return { success: false, message: "Confira o usuário, papel e permissões." };
   const client = await createClient();
@@ -36,10 +34,9 @@ export async function updateUserAccess(_previous: UserResult, form: FormData): P
   if (error) return { success: false, message: accountError(error.code) };
   revalidatePath("/", "layout");
   return { success: true, message: "Papel e permissões atualizados." };
-}
+});
 
-export async function deactivateUser(_previous: UserResult, form: FormData): Promise<UserResult> {
-  const actor = await requireAdmin();
+export const deactivateUser = adminAction(async (actor, _previous: UserResult, form: FormData): Promise<UserResult> => {
   const parsed = deactivateUserSchema.safeParse({ id: form.get("id"), confirmation: form.get("confirmation") });
   if (!parsed.success) return { success: false, message: "Confira o usuário e confirme a inativação." };
   if (parsed.data.id === actor.id.toLowerCase()) return { success: false, message: "Você não pode inativar a própria conta." };
@@ -48,4 +45,4 @@ export async function deactivateUser(_previous: UserResult, form: FormData): Pro
   if (error) return { success: false, message: accountError(error.code) };
   revalidatePath("/", "layout");
   return { success: true, message: "Conta inativada. O histórico foi preservado e o acesso está bloqueado." };
-}
+});

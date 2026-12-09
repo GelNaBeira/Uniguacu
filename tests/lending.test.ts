@@ -123,7 +123,7 @@ test("Home: merge global de três fontes tem paginação sem duplicação e dese
 test("Home: Server Actions usam sessão e RPC, sem DML direto ou service role", () => {
   const actions = readFileSync(new URL("../app/(app)/home/actions.ts", import.meta.url), "utf8");
   assert.ok(actions.startsWith('"use server"'));
-  assert.ok(actions.includes("requireProfile()")); assert.ok(actions.includes("client.rpc(name, args)"));
+  assert.equal(actions.match(/= authedAction\(async \(profile,/g)?.length, 3); assert.ok(actions.includes("client.rpc(name, args)"));
   assert.ok(!/\.insert\(|\.update\(|\.delete\(|service_role/.test(actions));
   const form = readFileSync(new URL("../components/lending/new-loan.tsx", import.meta.url), "utf8");
   assert.ok(form.includes('import { v4 as uuidv4 } from "uuid"')); assert.ok(form.includes("inFlight.current"));
